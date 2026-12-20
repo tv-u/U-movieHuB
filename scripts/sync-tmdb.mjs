@@ -144,11 +144,14 @@ function makeSitemap(name, entries) {
       const route = item.type === 'tv' ? 'tv' : 'movie';
       const loc = `${SITE}/${route}/${item.id}/`;
       const lastmod = item.releaseDate || new Date().toISOString().slice(0, 10);
-      return `<url><loc>${xmlEscape(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`;
+      const image = item.posterUrl
+        ? `<image:image><image:loc>${xmlEscape(item.posterUrl)}</image:loc><image:title>${xmlEscape(item.title)}</image:title></image:image>`
+        : '';
+      return `<url><loc>${xmlEscape(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority>${image}</url>`;
     }).join('\n');
 
     fs.writeFileSync(`public/${filename}`,
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`
     );
     files.push(filename);
   }
@@ -171,7 +174,7 @@ const staticUrls = [
 ];
 
 fs.writeFileSync('public/sitemap-pages.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
   staticUrls.map(u => `<url><loc>${xmlEscape(u)}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`).join('\n') +
   '\n</urlset>\n'
 );
