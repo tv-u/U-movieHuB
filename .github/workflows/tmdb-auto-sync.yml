@@ -6,7 +6,9 @@ on:
     branches: [main]
     paths-ignore:
       - "public/data/catalog.json"
-      - "public/sitemap.xml"
+      - "public/sitemap*.xml"
+      - "public/sitemap-movies-*.xml"
+      - "public/sitemap-tv-*.xml"
   schedule:
     - cron: "17 */12 * * *"
 
@@ -20,43 +22,54 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Fetch real TMDB catalog
+      - name: Fetch 10000 plus real TMDB records and sitemap files
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           SITE_URL: https://tv-u.github.io/U-movieHuB
         run: node scripts/sync-tmdb.mjs
-
-      - name: Commit and safely push catalog and sitemap
+      - name: Verify catalog and sitemap
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const c=JSON.parse(fs.readFileSync('public/data/catalog.json','utf8'));
+          if(c.total < 10000) throw new Error('Catalog below 10000');
+          if(!fs.existsSync('public/sitemap.xml')) throw new Error('Sitemap index missing');
+          if(!fs.existsSync('public/sitemap-pages.xml')) throw new Error('Pages sitemap missing');
+          console.log('Verified catalog:', c.total, 'movies:', c.movieCount, 'TV:', c.tvCount);
+          NODE
+      - name: Commit and push generated catalog safely
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/catalog.json public/sitemap.xml
+          git add public/data/catalog.json public/sitemap*.xml
           if git diff --cached --quiet; then
-            echo "Catalog already up to date."
+            echo "No catalog changes."
             exit 0
           fi
-          git commit -m "chore: sync real TMDB catalog"
+          git commit -m "chore: sync 10000 plus TMDB catalog and sitemaps"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
-            git rebase origin/main
+            git rebase origin/main || {
+              git rebase --abort
+              echo "Rebase conflict; refusing unsafe overwrite."
+              exit 1
+            }
             if git push origin HEAD:main; then
-              echo "TMDB catalog pushed successfully."
+              echo "Catalog and sitemaps pushed."
               exit 0
             fi
-            echo "Push retry $attempt/5"
-            sleep 4
+            sleep 5
           done
           exit 1

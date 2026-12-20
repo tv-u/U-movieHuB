@@ -103,7 +103,7 @@ export class MovieService {
     return INITIAL_MOVIES.filter(m => m.isNowPlaying);
   }
 
-  public static async getById(id: string | number): Promise<Movie | undefined> {
+  public static async getById(id: string | number, mediaType: 'movie' | 'tv' = 'movie'): Promise<Movie | undefined> {
     const rawIdStr = String(id);
     const numericPart = parseInt(rawIdStr.split('-')[0], 10);
 
@@ -113,7 +113,8 @@ export class MovieService {
     // Fetch live from TMDB API if not in local store
     if (!isNaN(numericPart)) {
       try {
-        const res = await fetch(`https://api.themoviedb.org/3/movie/${numericPart}?api_key=${this.userApiKey}&append_to_response=credits,videos,similar`);
+        const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
+        const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${numericPart}?api_key=${this.userApiKey}&append_to_response=credits,videos,similar`);
         if (res.ok) {
           const data = await res.json();
           const trailer = data.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube')?.key || '';

@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Generate individual SEO detail pages
+        run: node scripts/prerender-catalog.mjs
       - name: Verify built website
         run: |
           test -s dist/index.html

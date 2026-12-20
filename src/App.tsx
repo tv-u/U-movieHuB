@@ -41,8 +41,15 @@ function AppContent() {
       const hash = window.location.hash;
 
       let movieId: string | number | null = null;
+      let mediaType: 'movie' | 'tv' = 'movie';
 
-      if (hash.startsWith('#/movie/')) {
+      if (hash.startsWith('#/tv/')) {
+        mediaType = 'tv';
+        movieId = hash.replace('#/tv/', '').split('?')[0];
+      } else if (path.startsWith('/tv/')) {
+        mediaType = 'tv';
+        movieId = path.replace('/tv/', '').split('?')[0];
+      } else if (hash.startsWith('#/movie/')) {
         movieId = hash.replace('#/movie/', '').split('?')[0];
       } else if (path.startsWith('/movie/')) {
         movieId = path.replace('/movie/', '').split('?')[0];
@@ -60,7 +67,7 @@ function AppContent() {
       }
 
       if (movieId) {
-        const found = await MovieService.getById(movieId);
+        const found = await MovieService.getById(movieId, mediaType);
         if (found) {
           setSelectedMovie(found);
           setCurrentTab('movie-detail');
