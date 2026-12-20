@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://tv-u.github.io/U-movieHuB/</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-<url><loc>https://tv-u.github.io/U-movieHuB/discover</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-<url><loc>https://tv-u.github.io/U-movieHuB/categories</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-<url><loc>https://tv-u.github.io/U-movieHuB/sitemap</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<sitemap><loc>https://tv-u.github.io/U-movieHuB/sitemap-pages.xml</loc></sitemap>
+<sitemap><loc>https://tv-u.github.io/U-movieHuB/sitemap-movies-001.xml</loc></sitemap>
+<sitemap><loc>https://tv-u.github.io/U-movieHuB/sitemap-tv-001.xml</loc></sitemap>
+</sitemapindex>
