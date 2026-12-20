@@ -46,7 +46,7 @@ function mapItem(item, type) {
 
 async function collect(type, endpoint) {
   const first = await get(endpoint + '?page=1');
-  const pages = Math.min(Number(first.total_pages || 1), 500);
+  const pages = Math.min(Number(first.total_pages || 1), 12);
   for (let page = 1; page <= pages; page++) {
     const data = page === 1 ? first : await get(endpoint + '?page=' + page);
     for (const item of data.results || []) {
