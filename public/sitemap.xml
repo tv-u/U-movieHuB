@@ -2,25 +2,25 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
-    <loc>https://u-movie-hub.pages.dev/</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/discover</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/discover</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/categories</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/categories</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/movie/1514026</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/movie/1514026</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
@@ -31,31 +31,31 @@
     </video:video>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/movie/533535</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/movie/533535</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/movie/1022789</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/movie/1022789</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/movie/693134</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/movie/693134</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/movie/823464</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/movie/823464</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://u-movie-hub.pages.dev/#/sitemap</loc>
+    <loc>https://tv-u.github.io/U-movieHuB/#/sitemap</loc>
     <lastmod>2026-10-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>

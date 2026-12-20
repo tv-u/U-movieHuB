@@ -73,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       setTrendingPage(1);
       const result = await MovieService.getTrending(1, globalLanguage);
       setTrendingMovies(result.movies);
-      setHasMoreTrending(true); // Unlimited load more feature active
+      setHasMoreTrending(result.hasMore);
     }
     fetchInitialTrending();
   }, [globalLanguage]);
@@ -87,7 +87,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       const filteredNew = result.movies.filter(m => !existingIds.has(String(m.tmdbId || m.id)));
       return [...prev, ...filteredNew];
     });
-    setHasMoreTrending(true); // Unlimited continuous load more
+    setHasMoreTrending(result.hasMore);
     setTrendingPage(nextPage);
     setIsLoadingMore(false);
   };

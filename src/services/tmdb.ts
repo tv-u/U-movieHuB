@@ -4,11 +4,10 @@ import { INITIAL_MOVIES } from '../data/movies';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
 
-// Reliable default TMDB API key used by open-source clients, plus user override
-const DEFAULT_TMDB_API_KEY = '4e44d9029b1270a757cddc766a1bcb63';
+const DEFAULT_TMDB_API_KEY = '';
 
 export class MovieService {
-  private static userApiKey: string = localStorage.getItem('u_movie_hub_tmdb_key') || DEFAULT_TMDB_API_KEY;
+  private static userApiKey: string = '';
   // Global set to ensure NO MOVIE IS EVER LOADED 2 TIMES
   private static loadedMovieIds: Set<string | number> = new Set();
 
@@ -18,7 +17,7 @@ export class MovieService {
       this.userApiKey = trimmed;
       localStorage.setItem('u_movie_hub_tmdb_key', trimmed);
     } else {
-      this.userApiKey = DEFAULT_TMDB_API_KEY;
+      this.userApiKey = '';
       localStorage.removeItem('u_movie_hub_tmdb_key');
     }
     // Clear cache when changing API key
@@ -30,7 +29,7 @@ export class MovieService {
   }
 
   public static isDefaultKey(): boolean {
-    return this.userApiKey === DEFAULT_TMDB_API_KEY;
+    return !this.userApiKey;
   }
 
   public static async testApiKey(key: string): Promise<boolean> {
@@ -52,87 +51,28 @@ export class MovieService {
    * If a movie was already shown, it is filtered out so the same poster never loads 2 times!
    */
   public static async getTrending(page = 1, language = 'All'): Promise<{ movies: Movie[]; hasMore: boolean }> {
-    if (page === 1) {
-      this.loadedMovieIds.clear();
-    }
-
-    const uniqueNewMovies: Movie[] = [];
-
-    // 1. Try TMDB API first (with working key)
     try {
-      const langParam = language !== 'All' ? `&with_original_language=${this.getLanguageCode(language)}` : '';
-      const endpoint = language !== 'All' 
-        ? `https://api.themoviedb.org/3/discover/movie?api_key=${this.userApiKey}&sort_by=popularity.desc&page=${page}${langParam}`
-        : `https://api.themoviedb.org/3/trending/movie/week?api_key=${this.userApiKey}&page=${page}`;
-
-      const res = await fetch(endpoint);
-      if (res.ok) {
-        const data = await res.json();
-        const results = data.results || [];
-
-        for (const item of results) {
-          if (!item.poster_path) continue; // Skip if no real poster
-          const numericId = Number(item.id);
-
-          if (!this.loadedMovieIds.has(numericId)) {
-            this.loadedMovieIds.add(numericId);
-            uniqueNewMovies.push({
-              id: numericId,
-              tmdbId: numericId,
-              title: item.title || item.name || 'Untitled',
-              originalTitle: item.original_title || item.original_name,
-              type: item.media_type === 'tv' ? 'tv' : 'movie',
-              year: item.release_date ? new Date(item.release_date).getFullYear() : 2024,
-              releaseDate: item.release_date || '',
-              rating: Number((item.vote_average || 7.5).toFixed(1)),
-              voteCount: item.vote_count || 1000,
-              runtime: '2h 05m',
-              quality: '4K UHD',
-              language: item.original_language?.toUpperCase() || 'English',
-              languageCode: item.original_language || 'en',
-              genres: ['Action', 'Drama'],
-              overview: item.overview || 'Stream this title in HD on U-Movie Hub.',
-              posterUrl: `${TMDB_IMAGE_BASE}${item.poster_path}`,
-              backdropUrl: item.backdrop_path ? `${TMDB_BACKDROP_BASE}${item.backdrop_path}` : `${TMDB_IMAGE_BASE}${item.poster_path}`,
-              trailerYoutubeId: 'Way9Dexny3w',
-              cast: [],
-              isTrending: true,
-            });
-          }
-        }
-
-        if (uniqueNewMovies.length > 0) {
-          return {
-            movies: uniqueNewMovies,
-            hasMore: true, // Unlimited pagination
-          };
-        }
-      }
-    } catch (e) {
-      console.warn('TMDB API network issue, falling back to local pool', e);
+      const response = await fetch(`${import.meta.env.BASE_URL}data/catalog.json`, { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Catalog not available');
+      const data = await response.json();
+      const allMovies: Movie[] = Array.isArray(data.movies) ? data.movies : [];
+      const filtered = language === 'All'
+        ? allMovies
+        : allMovies.filter(m => m.languageCode === this.getLanguageCode(language));
+      const pageSize = 24;
+      const start = (page - 1) * pageSize;
+      return {
+        movies: filtered.slice(start, start + pageSize),
+        hasMore: start + pageSize < filtered.length
+      };
+    } catch (error) {
+      console.warn('TMDB catalog unavailable; showing local starter catalog.', error);
+      const filtered = language === 'All' ? INITIAL_MOVIES :
+        INITIAL_MOVIES.filter(m => m.language.toLowerCase() === language.toLowerCase());
+      const pageSize = 24;
+      const start = (page - 1) * pageSize;
+      return { movies: filtered.slice(start, start + pageSize), hasMore: start + pageSize < filtered.length };
     }
-
-    // 2. Fallback to Local Catalog ensuring ZERO DUPLICATES
-    const pool = language === 'All' 
-      ? INITIAL_MOVIES 
-      : INITIAL_MOVIES.filter(m => m.language.toLowerCase() === language.toLowerCase());
-
-    const fallbackBatch: Movie[] = [];
-    const pageSize = 6;
-
-    for (const movie of pool) {
-      const id = Number(movie.tmdbId || movie.id);
-      if (!this.loadedMovieIds.has(id)) {
-        this.loadedMovieIds.add(id);
-        fallbackBatch.push(movie);
-        if (fallbackBatch.length >= pageSize) break;
-      }
-    }
-
-    return {
-      movies: fallbackBatch,
-      hasMore: fallbackBatch.length > 0 || page < 10,
-    };
   }
 
   private static getLanguageCode(lang: string): string {

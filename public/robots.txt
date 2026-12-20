@@ -1,6 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /api/
-
-# Sitemaps for Google, Bing, DuckDuckGo & Yandex
-Sitemap: /sitemap.xml
+Sitemap: https://tv-u.github.io/U-movieHuB/sitemap.xml
