@@ -20,6 +20,13 @@ import { Movie } from '../types/movie';
 import { STREAMING_SERVERS } from '../services/streamingServers';
 import { openSandboxFreePlayer } from '../utils/playerHelper';
 
+const MONETAG_PLAY_GATE_LINKS = [
+  "https://uplcm.com/4/12282219",
+  "https://uplcm.com/4/10649566",
+  "https://uplcm.com/4/10649860",
+  "https://uplcm.com/4/10645051"
+];
+
 interface MoviePlayerProps {
   movie: Movie;
   selectedSeason?: number;
@@ -31,6 +38,7 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
   selectedSeason = 1,
   selectedEpisode = 1,
 }) => {
+  const playGateKey = `umovie_sponsor_once:${String(movie.tmdbId || movie.id)}:${movie.type || 'movie'}:${selectedSeason}:${selectedEpisode}`;
   const [activeServerId, setActiveServerId] = useState<string>('vidsrc');
   const [playerMode, setPlayerMode] = useState<'stream' | 'trailer'>('stream');
   const [isCinemaMode, setIsCinemaMode] = useState<boolean>(false);
@@ -39,6 +47,23 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
   const [reportSent, setReportSent] = useState<boolean>(false);
   const [selectedIssue, setSelectedIssue] = useState<string>('Video playback buffering or stopped');
   const [autoPopActiveToast, setAutoPopActiveToast] = useState<string | null>(null);
+  const [playGateStatus, setPlayGateStatus] = useState<'sponsor' | 'ready' | 'playing'>(() => {
+    try {
+      return window.localStorage.getItem(playGateKey) === '1' ? 'ready' : 'sponsor';
+    } catch {
+      return 'sponsor';
+    }
+  });
+
+  useEffect(() => {
+    const syncGate = (event: StorageEvent) => {
+      if (event.key === playGateKey && event.newValue === '1') {
+        setPlayGateStatus(current => current === 'sponsor' ? 'ready' : current);
+      }
+    };
+    window.addEventListener('storage', syncGate);
+    return () => window.removeEventListener('storage', syncGate);
+  }, [playGateKey]);
 
   const activeServer = STREAMING_SERVERS.find(s => s.id === activeServerId) || STREAMING_SERVERS[0];
   const streamUrl = activeServer.getEmbedUrl(movie, selectedSeason, selectedEpisode);
@@ -76,6 +101,23 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
 
   const handleManualLaunchPopWindow = () => {
     openSandboxFreePlayer(movie, activeServerId, selectedSeason, selectedEpisode);
+  };
+
+  const handlePlayGateClick = () => {
+    if (playGateStatus === 'sponsor') {
+      const movieNumber = Math.abs(Number(movie.tmdbId || movie.id) || 0);
+      const sponsorUrl = MONETAG_PLAY_GATE_LINKS[movieNumber % MONETAG_PLAY_GATE_LINKS.length];
+      // Open only from the user's direct click. If blocked, movie playback remains available.
+      window.open(sponsorUrl, '_blank', 'noopener,noreferrer');
+      try {
+        window.localStorage.setItem(playGateKey, '1');
+      } catch {
+        // Playback must remain available if storage is blocked.
+      }
+      setPlayGateStatus('ready');
+      return;
+    }
+    setPlayGateStatus('playing');
   };
 
   const handleReportSubmit = (e: React.FormEvent) => {
@@ -221,6 +263,30 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               referrerPolicy="no-referrer"
             />
+          )}
+          {playerMode === 'stream' && playGateStatus !== 'playing' && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/95 p-4 text-center">
+              <div className="w-full max-w-md rounded-2xl border border-emerald-500/30 bg-[#10141d] p-5 shadow-2xl">
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-emerald-400">Sponsored notice</div>
+                <p className="mb-4 text-sm leading-relaxed text-slate-200">
+                  First click opens one sponsored page in a new tab. Return here and press Play Movie again to start the video.
+                </p>
+                <button
+                  type="button"
+                  onClick={handlePlayGateClick}
+                  className="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-500"
+                >
+                  {playGateStatus === 'sponsor' ? 'PLAY MOVIE' : 'PLAY MOVIE'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlayGateStatus('playing')}
+                  className="mt-3 text-xs text-slate-400 underline hover:text-white"
+                >
+                  Skip sponsor and play movie
+                </button>
+              </div>
+            </div>
           )}
         </div>
 

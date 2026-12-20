@@ -160,6 +160,25 @@
       min-height: 58vh;
       background: #000000;
     }
+    .play-gate {
+      position: absolute; inset: 0; z-index: 15;
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; text-align: center; background: rgba(0,0,0,.96);
+    }
+    .play-gate-card {
+      width: 100%; max-width: 440px; padding: 22px;
+      border: 1px solid rgba(16,185,129,.4); border-radius: 18px;
+      background: #10141d; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    .play-gate button {
+      width: 100%; padding: 13px 16px; border: 0; border-radius: 10px;
+      background: #16a34a; color: #fff; font-weight: 800; cursor: pointer;
+    }
+    .play-gate .skip {
+      width: auto; margin-top: 13px; padding: 4px;
+      background: transparent; color: #94a3b8; font-size: 12px;
+      text-decoration: underline;
+    }
     iframe {
       position: absolute;
       top: 0;
@@ -334,6 +353,16 @@
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture; cross-origin-isolated; web-share; clipboard-write; camera; microphone"
         referrerpolicy="no-referrer"
       ></iframe>
+      <div id="playGate" class="play-gate">
+        <div class="play-gate-card">
+          <div style="margin-bottom:9px;color:#34d399;font-size:10px;font-weight:800;letter-spacing:2px">SPONSORED NOTICE</div>
+          <p id="playGateNote" style="margin-bottom:18px;color:#e2e8f0;font-size:13px;line-height:1.6">
+            First click opens one sponsored page in a new tab. Return here and press Play Movie again to start the video.
+          </p>
+          <button id="playGateButton" type="button">PLAY MOVIE</button>
+          <button id="skipPlayGate" class="skip" type="button">Skip sponsor and play movie</button>
+        </div>
+      </div>
     </div>
 
     <!-- Controls & 10 Server Switcher -->
@@ -472,6 +501,51 @@
     const loading = document.getElementById('loadingIndicator');
     const activeLabel = document.getElementById('activeServerLabel');
     const serversList = document.getElementById('serversList');
+
+    const MONETAG_PLAY_GATE_LINKS = ["https://uplcm.com/4/12282219","https://uplcm.com/4/10649566","https://uplcm.com/4/10649860","https://uplcm.com/4/10645051"];
+    const playGateKey = `umovie_sponsor_once:${movieId}:${movieType}:${season}:${episode}`;
+    const playGate = document.getElementById('playGate');
+    const playGateButton = document.getElementById('playGateButton');
+    const playGateNote = document.getElementById('playGateNote');
+    let sponsorAlreadyOpened = false;
+
+    function syncPlayGate() {
+      try {
+        sponsorAlreadyOpened = localStorage.getItem(playGateKey) === '1';
+      } catch {
+        sponsorAlreadyOpened = false;
+      }
+      if (sponsorAlreadyOpened && playGateNote) {
+        playGateNote.textContent = 'Sponsored page was opened. Press Play Movie to start the video.';
+      }
+    }
+
+    function handlePlayGateClick() {
+      if (!sponsorAlreadyOpened) {
+        const sponsorIndex = Math.abs(Number(movieId) || 0) % MONETAG_PLAY_GATE_LINKS.length;
+        window.open(MONETAG_PLAY_GATE_LINKS[sponsorIndex], '_blank', 'noopener,noreferrer');
+        try {
+          localStorage.setItem(playGateKey, '1');
+        } catch {
+          // Keep playback available if storage is blocked.
+        }
+        sponsorAlreadyOpened = true;
+        if (playGateNote) {
+          playGateNote.textContent = 'Sponsored page was requested. Return here and press Play Movie again.';
+        }
+        return;
+      }
+      if (playGate) playGate.style.display = 'none';
+    }
+
+    playGateButton?.addEventListener('click', handlePlayGateClick);
+    document.getElementById('skipPlayGate')?.addEventListener('click', () => {
+      if (playGate) playGate.style.display = 'none';
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === playGateKey) syncPlayGate();
+    });
+    syncPlayGate();
 
     function renderServerPills() {
       serversList.innerHTML = '';
