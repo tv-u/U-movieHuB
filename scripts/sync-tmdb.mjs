@@ -179,18 +179,47 @@ fs.writeFileSync('public/sitemap-pages.xml',
   '\n</urlset>\n'
 );
 
-const mapFiles = ['sitemap-pages.xml', ...movieMaps, ...tvMaps];
-fs.writeFileSync('public/sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  mapFiles.map(f => `<sitemap><loc>${SITE}/${f}</loc></sitemap>`).join('\n') +
-  '\n</sitemapindex>\n'
+
+// Main sitemap.xml: direct URL list for every catalog item.
+const contentUrls = catalog.map(item => {
+  const route = item.type === 'tv' ? 'tv' : 'movie';
+  const loc = `${SITE}/${route}/${item.id}/`;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(item.releaseDate || '')
+    ? item.releaseDate
+    : new Date().toISOString().slice(0, 10);
+
+  const image = item.posterUrl
+    ? `<image:image><image:loc>${xmlEscape(item.posterUrl)}</image:loc><image:title>${xmlEscape(item.title)}</image:title></image:image>`
+    : '';
+
+  return `<url><loc>${xmlEscape(loc)}</loc><lastmod>${date}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority>${image}</url>`;
+});
+
+const pageEntries = staticUrls.map(loc =>
+  `<url><loc>${xmlEscape(loc)}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
 );
+
+const allEntries = [...contentUrls, ...pageEntries];
+
+if (allEntries.length > 50000) {
+  throw new Error(`Sitemap limit exceeded: ${allEntries.length} URLs`);
+}
+
+const mainSitemap =
+  `<?xml version="1.0" encoding="UTF-8"?>\n` +
+  `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
+  allEntries.join('\n') +
+  '\n</urlset>\n';
+
+fs.writeFileSync('public/sitemap.xml', mainSitemap);
 
 console.log(JSON.stringify({
   total: catalog.length,
   movies: movies.length,
   tv: tv.length,
+  mainSitemapUrls: allEntries.length,
+  imageEntries: catalog.filter(x => x.posterUrl).length,
   movieSitemaps: movieMaps,
   tvSitemaps: tvMaps,
-  sitemapIndex: `${SITE}/sitemap.xml`
+  sitemap: `${SITE}/sitemap.xml`
 }, null, 2));
