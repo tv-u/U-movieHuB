@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -32,10 +34,31 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           SITE_URL: https://tv-u.github.io/U-movieHuB
         run: node scripts/sync-tmdb.mjs
-      - name: Commit updated catalog and sitemap
+      - name: Commit and safely push catalog and sitemap
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/catalog.json public/sitemap.xml
-          git diff --cached --quiet || git commit -m "chore: sync real TMDB catalog"
-          git push
+          if git diff --cached --quiet; then
+            echo "Catalog and sitemap already up to date."
+            exit 0
+          fi
+          git commit -m "chore: sync real TMDB catalog"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; refusing to overwrite remote files."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "TMDB catalog and sitemap pushed successfully."
+              exit 0
+            fi
+            echo "Push race: retry $attempt/5"
+            sleep 3
+          done
+          echo "ERROR: Push failed after 5 attempts."
+          exit 1
